@@ -518,14 +518,16 @@ wire button_power = joystick_0[11] | key_power;
 wire touch_tap = joystick_0[12];
 wire serial_internal_enable = serial_enable && !serial_snac;
 wire serial_snac_enable = serial_enable && serial_snac;
+reg [6:0] user_in_sync0_q = 7'h7f;
+reg [6:0] user_in_sync1_q = 7'h7f;
 // SNAC/User I/O serial route:
-// USER_IO[0]=RXD input, USER_IO[1]=TXD output, USER_IO[2]=CTS input,
-// USER_IO[3]=RTS output, USER_IO[4]=DSR input, USER_IO[5]=DTR output,
-// USER_IO[6]=unused/released. USER_OUT follows MiSTer's open-drain
+// USER_IO[0]=unused/released, USER_IO[1]=TXD output, USER_IO[2]=RXD input,
+// USER_IO[3]=DSR input, USER_IO[4]=CTS input, USER_IO[5]=RTS output,
+// USER_IO[6]=DTR output. USER_OUT follows MiSTer's open-drain
 // convention: 0 pulls the pin low, 1 releases it for input/high.
-wire uart_rxd_core = serial_enable ? (serial_snac ? USER_IN[0] : UART_RXD) : 1'b1;
-wire uart_cts_core = serial_enable ? (serial_snac ? USER_IN[2] : UART_CTS) : 1'b1;
-wire uart_dsr_core = serial_enable ? (serial_snac ? USER_IN[4] : UART_DSR) : 1'b1;
+wire uart_rxd_core = serial_enable ? (serial_snac ? user_in_sync1_q[2] : UART_RXD) : 1'b1;
+wire uart_cts_core = serial_enable ? (serial_snac ? user_in_sync1_q[4] : UART_CTS) : 1'b1;
+wire uart_dsr_core = serial_enable ? (serial_snac ? user_in_sync1_q[3] : UART_DSR) : 1'b1;
 wire [1:0] led_disk;
 wire led_user;
 reg prev_cart_rd = 1'b0;
@@ -961,6 +963,8 @@ always @(posedge clk_sys) begin
 	cart2_download_r <= cart2_download;
 	ext_bios_download_r <= ext_bios_download;
 	palette_download_r <= palette_download;
+	user_in_sync0_q <= USER_IN;
+	user_in_sync1_q <= user_in_sync0_q;
 
 	if (!pll_locked) begin
 		cart1_download_r <= 1'b0;
@@ -1189,13 +1193,13 @@ assign UART_RTS = serial_internal_enable ? board_uart_rts : 1'b1;
 assign UART_DTR = serial_internal_enable ? board_uart_dtr : 1'b1;
 assign UART_TXD = serial_internal_enable ? board_txdb : 1'b1;
 assign USER_OUT = serial_snac_enable ? {
-	1'b1,           // USER_IO[6]: unused
-	board_uart_dtr, // USER_IO[5]: DTR output
-	1'b1,           // USER_IO[4]: DSR input
-	board_uart_rts, // USER_IO[3]: RTS output
-	1'b1,           // USER_IO[2]: CTS input
+	board_uart_dtr, // USER_IO[6]: DTR output
+	board_uart_rts, // USER_IO[5]: RTS output
+	1'b1,           // USER_IO[4]: CTS input
+	1'b1,           // USER_IO[3]: DSR input
+	1'b1,           // USER_IO[2]: RXD input
 	board_txdb,     // USER_IO[1]: TXD output
-	1'b1            // USER_IO[0]: RXD input
+	1'b1            // USER_IO[0]: unused
 } : 7'h7f;
 
 assign AUDIO_S = 1'b0;

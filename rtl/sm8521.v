@@ -41,7 +41,7 @@ module sm8521
 	// The real Game.com core runs phi0 at 5 MHz. Timer, LCDC, DMA, watchdog,
 	// and sound-generator cadence are modeled directly in those phi0 ticks.
 	parameter integer CLKT_1S_PHI0_CYCLES = 5000000,
-	parameter integer UART_TX_BIT_PHI0_CYCLES = 32,
+	parameter integer UART_TX_BIT_PHI0_CYCLES = 16,
 	parameter integer WDT_FC12_PHI0_CYCLES = 4096,
 	parameter integer WDT_FX5_PHI0_CYCLES = ((CLKT_1S_PHI0_CYCLES < 1024) ? 1 : (CLKT_1S_PHI0_CYCLES >> 10)),
 	parameter [24:0] CLK_SYS_HZ = 25'd20000000,
@@ -2117,7 +2117,7 @@ module sm8521
 		reg [24:0] wide_v;
 		begin
 			// A zero time constant compares on every prescaler step.
-			steps_v = (timer_reload_i == 8'h00) ? 9'd1 : {1'b0, timer_reload_i};
+			steps_v = {1'b0, timer_reload_i} + 9'd1;
 			// log2 of the prescaler tap in phi0 ticks: selector 000 is one
 			// tick, and 001-111 are 512 through 32768.
 			// Must track timer_prescale_reload in sm8521_timers.v. Selector 000
